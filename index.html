@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EZPLAY - 游戏合集</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI','Microsoft YaHei',sans-serif;background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);min-height:100vh;color:#fff}
+        header{padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.3)}
+        .logo{font-size:2rem;font-weight:800;background:linear-gradient(135deg,#00d9ff,#00ff88);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .back-btn{padding:0.5rem 1.5rem;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:#fff;cursor:pointer;display:none}
+        .back-btn.visible{display:block}
+        .back-btn:hover{background:rgba(255,255,255,0.2)}
+        main{max-width:1400px;margin:0 auto;padding:1rem}
+        #home-page{text-align:center}
+        .tagline{color:#a0a0a0;margin-bottom:1.5rem}
+        .stats{display:flex;justify-content:center;gap:2rem;padding:1rem;background:rgba(0,0,0,0.2);margin-bottom:1.5rem;border-radius:12px}
+        .stat-item{text-align:center}
+        .stat-number{font-size:1.8rem;font-weight:700;color:#00d9ff}
+        .stat-label{color:#888;font-size:0.9rem}
+        .section-title{font-size:1.5rem;margin:1.5rem 0 1rem;text-align:left;padding-left:1rem;border-left:4px solid #00d9ff}
+        .game-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.2rem}
+        .game-card{background:rgba(255,255,255,0.05);border-radius:12px;overflow:hidden;cursor:pointer;transition:all 0.3s;border:1px solid rgba(255,255,255,0.1)}
+        .game-card:hover{transform:translateY(-5px);border-color:#00d9ff;box-shadow:0 15px 30px rgba(0,217,255,0.2)}
+        .game-preview{width:100%;height:140px;background:linear-gradient(135deg,#2a2a4a,#1a3a5c);display:flex;align-items:center;justify-content:center;font-size:3.5rem}
+        .game-info{padding:1rem}
+        .game-title{font-size:1.1rem;font-weight:600;margin-bottom:0.3rem}
+        .game-desc{color:#888;font-size:0.85rem}
+        .game-tags{display:flex;gap:0.4rem;margin-top:0.8rem}
+        .tag{padding:0.2rem 0.6rem;background:rgba(0,217,255,0.2);border-radius:20px;font-size:0.7rem;color:#00d9ff}
+        .game-container{display:none;padding:1rem}
+        .game-container.active{display:block}
+        .game-frame{width:100%;height:calc(100vh - 120px);border:none;border-radius:12px;background:#fff}
+        footer{text-align:center;padding:1.5rem;color:#666}
+        footer a{color:#00d9ff;text-decoration:none}
+        @media(max-width:768px){.logo{font-size:1.5rem}.stats{flex-wrap:wrap;gap:1rem}.game-grid{grid-template-columns:1fr}.game-frame{height:calc(100vh - 160px)}}
+    </style>
+</head>
+<body>
+    <header>
+        <h1 class="logo">EZPLAY</h1>
+        <button class="back-btn" id="backBtn" onclick="showHome()">← 返回首页</button>
+    </header>
+
+    <main>
+        <div id="home-page">
+            <p class="tagline">精选HTML小游戏合集 - 即点即玩</p>
+            <div class="stats">
+                <div class="stat-item"><div class="stat-number">7</div><div class="stat-label">游戏数量</div></div>
+                <div class="stat-item"><div class="stat-number">100%</div><div class="stat-label">免费游玩</div></div>
+                <div class="stat-item"><div class="stat-number">即点即玩</div><div class="stat-label">无需安装</div></div>
+            </div>
+            <h2 class="section-title">全部游戏</h2>
+            <div class="game-grid">
+                <div class="game-card" onclick="showGame('tanqiu')"><div class="game-preview">🏓</div><div class="game-info"><h3 class="game-title">弹球</h3><p class="game-desc">经典弹球游戏</p><div class="game-tags"><span class="tag">休闲</span></div></div></div>
+                <div class="game-card" onclick="showGame('tanqiu2')"><div class="game-preview">🎮</div><div class="game-info"><h3 class="game-title">弹球2</h3><p class="game-desc">双人对战弹球</p><div class="game-tags"><span class="tag">对战</span></div></div></div>
+                <div class="game-card" onclick="showGame('tkdz')"><div class="game-preview">🏰</div><div class="game-info"><h3 class="game-title">坦克大战</h3><p class="game-desc">智能敌方坦克</p><div class="game-tags"><span class="tag">策略</span><span class="tag">动作</span></div></div></div>
+                <div class="game-card" onclick="showGame('tank2')"><div class="game-preview">💥</div><div class="game-info"><h3 class="game-title">Tank 2</h3><p class="game-desc">技能系统丰富</p><div class="game-tags"><span class="tag">射击</span><span class="tag">动作</span></div></div></div>
+                <div class="game-card" onclick="showGame('dice')"><div class="game-preview">🎲</div><div class="game-info"><h3 class="game-title">骰子大战</h3><p class="game-desc">策略骰子对战</p><div class="game-tags"><span class="tag">策略</span><span class="tag">桌游</span></div></div></div>
+                <div class="game-card" onclick="showGame('sea')"><div class="game-preview">⚓</div><div class="game-info"><h3 class="game-title">海战棋</h3><p class="game-desc">10x10大海战</p><div class="game-tags"><span class="tag">策略</span><span class="tag">对战</span></div></div></div>
+            </div>
+        </div>
+
+        <div id="game-tanqiu" class="game-container"><iframe class="game-frame" src="games/tanqiu.html"></iframe></div>
+        <div id="game-tanqiu2" class="game-container"><iframe class="game-frame" src="games/tanqiu2.html"></iframe></div>
+        <div id="game-tkdz" class="game-container"><iframe class="game-frame" src="games/tkdz.html"></iframe></div>
+        <div id="game-tank2" class="game-container"><iframe class="game-frame" src="games/tank2.html"></iframe></div>
+        <div id="game-dice" class="game-container"><iframe class="game-frame" src="games/dice.html"></iframe></div>
+        <div id="game-sea" class="game-container"><iframe class="game-frame" src="games/sea.html"></iframe></div>
+    </main>
+
+    <footer>
+        <p>© 2024 EZPLAY - 用 <a href="https://pages.cloudflare.com/" target="_blank">Cloudflare Pages</a> 托管</p>
+    </footer>
+
+<script>
+let currentGame = null;
+
+function showGame(gameId) {
+    if (currentGame) {
+        document.getElementById('game-' + currentGame).classList.remove('active');
+    }
+    document.getElementById('home-page').style.display = 'none';
+    document.getElementById('backBtn').classList.add('visible');
+    document.getElementById('game-' + gameId).classList.add('active');
+    currentGame = gameId;
+}
+
+function showHome() {
+    document.querySelectorAll('.game-container').forEach(el => el.classList.remove('active'));
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('backBtn').classList.remove('visible');
+    currentGame = null;
+}
+</script>
+</body>
+</html>

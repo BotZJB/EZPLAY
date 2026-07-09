@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>海战棋 - 10x10版本</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #1e3c72;
+            color: #e0f7ff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 15px 0;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            color: #4fc3f7;
+        }
+        
+        .subtitle {
+            font-size: 1rem;
+            color: #b3e5fc;
+            margin-bottom: 15px;
+        }
+        
+        .game-status {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .status-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 120px;
+        }
+        
+        .status-label {
+            font-size: 0.9rem;
+            color: #b3e5fc;
+        }
+        
+        .status-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #4fc3f7;
+        }
+        
+        .game-boards {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .board-section {
+            background: rgba(13, 71, 161, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            width: 550px;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .section-title {
+            font-size: 1.4rem;
+            color: #81d4fa;
+        }
+        
+        .section-status {
+            font-size: 0.9rem;
+            color: #b3e5fc;
+        }
+        
+        .board {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            width: 500px;
+            height: 500px;
+            margin: 0 auto;
+            background: #0d47a1;
+            border: 2px solid #4fc3f7;
+            border-radius: 3px;
+        }
+        
+        .cell {
+            width: 100%;
+            height: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: background 0.2s;
+        }
+        
+        .cell:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        /* 船只样式 */
+        .ship-6 { background: #8e24aa; }
+        .ship-5 { background: #3949ab; }
+        .ship-4 { background: #0277bd; }
+        .ship-3 { background: #00695c; }
+        .ship-2 { background: #558b2f; }
+        
+        /* 击中效果 - 显示船只格数 */
+        .hit {
+            background: #d32f2f !important;
+            position: relative;
+        }
+        
+        .hit::after {
+            content: attr(data-ship-size);
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .ship-sunk {
+            background: #b71c1c;
+            position: relative;
+        }
+        
+        .ship-sunk::after {
+            content: "💀";
+            font-size: 20px;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .miss {
+            background: #78909c;
+        }
+        
+        .miss::after {
+            content: "○";
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 18px;
+        }
+        
+        .controls {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 1100px;
+        }
+        
+        .ship-selection {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+        
+        .ship-option {
+            padding: 8px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        
+        .ship-option:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .ship-option.selected {
+            background: rgba(79, 195, 247, 0.3);
+            border: 1px solid #4fc3f7;
+        }
+        
+        .ship-option.placed {
+            opacity: 0.5;
+            cursor: default;
+        }
+        
+        .ship-option.placed:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .ship-preview {
+            display: flex;
+            gap: 2px;
+        }
+        
+        .preview-cell {
+            width: 12px;
+            height: 12px;
+        }
+        
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        
+        .button {
+            padding: 10px 25px;
+            background: #4fc3f7;
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        
+        .button:hover {
+            background: #29b6f6;
+            transform: translateY(-1px);
+        }
+        
+        .button:disabled {
+            background: #78909c;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .orientation-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        
+        .orientation-btn {
+            padding: 8px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .orientation-btn.active {
+            background: #4fc3f7;
+            color: #000;
+        }
+        
+        .message-area {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        .ship-info {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .ship-info-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .info-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 2px;
+        }
+        
+        .coordinate-label {
+            position: absolute;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .coordinate-label.top {
+            top: 2px;
+            left: 2px;
+        }
+        
+        .coordinate-label.left {
+            bottom: 2px;
+            left: 2px;
+        }
+        
+        .player-turn {
+            color: #4fc3f7;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 1200px) {
+            .game-boards {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .board-section {
+                width: 520px;
+            }
+            
+            .board {
+                width: 480px;
+                height: 480px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .board-section {
+                width: 450px;
+            }
+            
+            .board {
+                width: 420px;
+                height: 420px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .board-section {
+                width: 360px;
+                padding: 10px;
+            }
+            
+            .board {
+                width: 340px;
+                height: 340px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚓ 海战棋游戏 - 10x10版本</h1>
+            <div class="subtitle">10x10棋盘，船只类型：6格、5格、4格、3格、2格、2格</div>
+        </header>
+        
+        <div class="game-status">
+            <div class="status-item">
+                <div class="status-label">玩家剩余船只</div>
+                <div class="status-value" id="player-ships-remaining">6</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">电脑剩余船只</div>
+                <div class="status-value" id="computer-ships-remaining">6</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">当前回合</div>
+                <div class="status-value" id="turn-counter">0</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">游戏状态</div>
+                <div class="status-value" id="game-status">部署中</div>
+            </div>
+        </div>
+        
+        <div class="game-boards">
+            <!-- 玩家海域 -->
+            <div class="board-section">
+                <div class="section-header">
+                    <div class="section-title">👤 玩家海域</div>
+                    <div class="section-status" id="player-status">部署中</div>
+                </div>
+                <div class="board" id="player-board"></div>
+            </div>
+            
+            <!-- 电脑海域 -->
+            <div class="board-section">
+                <div class="section-header">
+                    <div class="section-title">🤖 电脑海域</div>
+                    <div class="section-status" id="computer-status">等待中</div>
+                </div>
+                <div class="board" id="computer-board"></div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="ship-selection" id="ship-selection">
+                <!-- 船只选择项由JavaScript生成 -->
+            </div>
+            
+            <div class="orientation-controls">
+                <button class="orientation-btn active" id="btn-horizontal">水平放置</button>
+                <button class="orientation-btn" id="btn-vertical">垂直放置</button>
+            </div>
+            
+            <div class="control-buttons">
+                <button class="button" id="btn-start">开始游戏</button>
+                <button class="button" id="btn-random">随机部署</button>
+                <button class="button" id="btn-reset">重置部署</button>
+            </div>
+            
+            <div class="message-area" id="game-message">
+                请选择一艘船只，然后在你的海域中点击放置。点击已放置的船只可重新选择位置。
+            </div>
+            
+            <div class="ship-info">
+                <div class="ship-info-item">
+                    <div class="info-color ship-6"></div>
+                    <span>6格航母</span>
+                </div>
+                <div class="ship-info-item">
+                    <div class="info-color ship-5"></div>
+                    <span>5格战列舰</span>
+                </div>
+                <div class="ship-info-item">
+                    <div class="info-color ship-4"></div>
+                    <span>4格巡洋舰</span>
+                </div>
+                <div class="ship-info-item">
+                    <div class="info-color ship-3"></div>
+                    <span>3格驱逐舰</span>
+                </div>
+                <div class="ship-info-item">
+                    <div class="info-color ship-2"></div>
+                    <span>2格潜艇</span>
+                </div>
+                <div class="ship-info-item">
+                    <div class="miss"></div>
+                    <span>未击中</span>
+                </div>
+                <div class="ship-info-item">
+                    <div class="hit"></div>
+                    <span>击中(显示格数)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏配置 - 10x10版本
+        const CONFIG = {
+            boardSize: 10,
+            ships: [
+                { id: 1, name: "6格航母", size: 6, color: "ship-6", count: 1 },
+                { id: 2, name: "5格战列舰", size: 5, color: "ship-5", count: 1 },
+                { id: 3, name: "4格巡洋舰", size: 4, color: "ship-4", count: 1 },
+                { id: 4, name: "3格驱逐舰", size: 3, color: "ship-3", count: 1 },
+                { id: 5, name: "2格潜艇A", size: 2, color: "ship-2", count: 1 },
+                { id: 6, name: "2格潜艇B", size: 2, color: "ship-2", count: 1 }
+            ]
+        };
+
+        // 游戏状态
+        const gameState = {
+            phase: "setup", // setup, battle, end
+            playerBoard: [],
+            computerBoard: [],
+            playerShips: [],
+            computerShips: [],
+            playerShipsRemaining: 6, // 总共6艘船
+            computerShipsRemaining: 6,
+            isPlayerTurn: true,
+            turnCounter: 0,
+            currentShip: null,
+            isHorizontal: true,
+            gameStarted: false,
+            selectedShipId: null
+        };
+
+        // 电脑AI状态
+        const computerAI = {
+            mode: "hunt",
+            lastHit: null,
+            targetShipId: null,
+            possibleDirections: ["up", "right", "down", "left"],
+            currentDirection: null,
+            hitsInTarget: 0,
+            nextTargets: [],
+            searchMode: "probability",
+            probabilityMap: [],
+            parity: 0
+        };
+
+        // 初始化游戏
+        function initGame() {
+            createBoards();
+            setupShipSelection();
+            setupEventListeners();
+            updateGameInfo();
+            
+            // 设置当前选中的船只
+            selectShip(CONFIG.ships[0]);
+            
+            // 初始化概率图
+            initProbabilityMap();
+        }
+
+        // 创建游戏棋盘
+        function createBoards() {
+            const playerBoard = document.getElementById('player-board');
+            const computerBoard = document.getElementById('computer-board');
+            
+            // 清空棋盘
+            playerBoard.innerHTML = '';
+            computerBoard.innerHTML = '';
+            
+            // 初始化游戏状态数组
+            gameState.playerBoard = Array(CONFIG.boardSize).fill().map(() => 
+                Array(CONFIG.boardSize).fill().map(() => ({ 
+                    hasShip: false, 
+                    shipId: null, 
+                    isHit: false,
+                    isMiss: false 
+                }))
+            );
+            
+            gameState.computerBoard = Array(CONFIG.boardSize).fill().map(() => 
+                Array(CONFIG.boardSize).fill().map(() => ({ 
+                    hasShip: false, 
+                    shipId: null, 
+                    isHit: false,
+                    isMiss: false 
+                }))
+            );
+            
+            // 创建玩家棋盘
+            for (let row = 0; row < CONFIG.boardSize; row++) {
+                for (let col = 0; col < CONFIG.boardSize; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.dataset.player = 'true';
+                    
+                    // 添加坐标标签
+                    if (row === 0) {
+                        const topLabel = document.createElement('div');
+                        topLabel.className = 'coordinate-label top';
+                        topLabel.textContent = String.fromCharCode(65 + col);
+                        cell.appendChild(topLabel);
+                    }
+                    
+                    if (col === 0) {
+                        const leftLabel = document.createElement('div');
+                        leftLabel.className = 'coordinate-label left';
+                        leftLabel.textContent = row + 1;
+                        cell.appendChild(leftLabel);
+                    }
+                    
+                    // 添加点击事件 - 放置船只
+                    cell.addEventListener('click', () => placePlayerShip(row, col));
+                    cell.addEventListener('mouseover', () => previewShipPlacement(row, col));
+                    cell.addEventListener('mouseout', clearPreview);
+                    
+                    playerBoard.appendChild(cell);
+                }
+            }
+            
+            // 创建电脑棋盘
+            for (let row = 0; row < CONFIG.boardSize; row++) {
+                for (let col = 0; col < CONFIG.boardSize; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.dataset.player = 'false';
+                    
+                    // 添加坐标标签
+                    if (row === 0) {
+                        const topLabel = document.createElement('div');
+                        topLabel.className = 'coordinate-label top';
+                        topLabel.textContent = String.fromCharCode(65 + col);
+                        cell.appendChild(topLabel);
+                    }
+                    
+                    if (col === 0) {
+                        const leftLabel = document.createElement('div');
+                        leftLabel.className = 'coordinate-label left';
+                        leftLabel.textContent = row + 1;
+                        cell.appendChild(leftLabel);
+                    }
+                    
+                    // 添加点击事件 - 攻击
+                    cell.addEventListener('click', () => playerAttack(row, col));
+                    
+                    computerBoard.appendChild(cell);
+                }
+            }
+            
+            // 初始化船只数组
+            gameState.playerShips = [];
+            CONFIG.ships.forEach(ship => {
+                for (let i = 0; i < ship.count; i++) {
+                    gameState.playerShips.push({
+                        ...ship,
+                        id: `${ship.id}-${i}`,
+                        placed: false,
+                        positions: [],
+                        hits: 0,
+                        sunk: false
+                    });
+                }
+            });
+            
+            gameState.computerShips = [];
+            CONFIG.ships.forEach(ship => {
+                for (let i = 0; i < ship.count; i++) {
+                    gameState.computerShips.push({
+                        ...ship,
+                        id: `${ship.id}-${i}`,
+                        placed: false,
+                        positions: [],
+                        hits: 0,
+                        sunk: false
+                    });
+                }
+            });
+            
+            // 更新船只数量
+            gameState.playerShipsRemaining = gameState.playerShips.length;
+            gameState.computerShipsRemaining = gameState.computerShips.length;
+        }
+
+        // 初始化概率图
+        function initProbabilityMap() {
+            computerAI.probabilityMap = Array(CONFIG.boardSize).fill().map(() => 
+                Array(CONFIG.boardSize).fill(0)
+            );
+        }
+
+        // 设置船只选择界面
+        function setupShipSelection() {
+            const shipSelection = document.getElementById('ship-selection');
+            
+            // 清空选择区域
+            shipSelection.innerHTML = '';
+            
+            // 创建船只选择项
+            gameState.playerShips.forEach(ship => {
+                const shipOption = document.createElement('div');
+                shipOption.className = 'ship-option';
+                shipOption.dataset.shipId = ship.id;
+                shipOption.title = `${ship.name} (${ship.size}格)`;
+                
+                if (ship.placed) {
+                    shipOption.classList.add('placed');
+                }
+                
+                const shipPreview = document.createElement('div');
+                shipPreview.className = 'ship-preview';
+                
+                // 创建船只预览单元格
+                for (let i = 0; i < ship.size; i++) {
+                    const previewCell = document.createElement('div');
+                    previewCell.className = `preview-cell ${ship.color}`;
+                    shipPreview.appendChild(previewCell);
+                }
+                
+                const shipName = document.createElement('span');
+                shipName.textContent = `${ship.size}格`;
+                
+                shipOption.appendChild(shipPreview);
+                shipOption.appendChild(shipName);
+                
+                shipOption.addEventListener('click', () => {
+                    if (!ship.placed) {
+                        selectShip(ship);
+                    } else {
+                        // 如果船只已放置，允许重新放置
+                        removeShip(ship.id);
+                        selectShip(ship);
+                    }
+                });
+                
+                shipSelection.appendChild(shipOption);
+            });
+        }
+
+        // 选择船只
+        function selectShip(ship) {
+            // 如果船只已经放置，则不能选择
+            const shipData = gameState.playerShips.find(s => s.id === ship.id);
+            if (shipData && shipData.placed) return;
+            
+            // 移除之前的选择
+            document.querySelectorAll('.ship-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            // 设置当前选择
+            gameState.currentShip = ship;
+            gameState.selectedShipId = ship.id;
+            
+            // 高亮选中的船只
+            const shipOption = document.querySelector(`.ship-option[data-ship-id="${ship.id}"]`);
+            if (shipOption) {
+                shipOption.classList.add('selected');
+            }
+            
+            // 更新消息
+            document.getElementById('game-message').textContent = 
+                `已选择${ship.size}格${ship.name}。点击你的海域放置船只（${gameState.isHorizontal ? '水平' : '垂直'}方向）。`;
+        }
+
+        // 移除已放置的船只
+        function removeShip(shipId) {
+            const shipData = gameState.playerShips.find(s => s.id === shipId);
+            if (!shipData || !shipData.placed) return;
+            
+            // 从棋盘上移除船只
+            shipData.positions.forEach(([row, col]) => {
+                gameState.playerBoard[row][col].hasShip = false;
+                gameState.playerBoard[row][col].shipId = null;
+                
+                const cell = document.querySelector(`.cell[data-player="true"][data-row="${row}"][data-col="${col}"]`);
+                if (cell) {
+                    // 移除船只颜色类
+                    cell.classList.remove(shipData.color);
+                }
+            });
+            
+            // 重置船只状态
+            shipData.placed = false;
+            shipData.positions = [];
+            shipData.hits = 0;
+            shipData.sunk = false;
+            
+            // 更新UI
+            const shipOption = document.querySelector(`.ship-option[data-ship-id="${shipId}"]`);
+            if (shipOption) {
+                shipOption.classList.remove('placed');
+            }
+            
+            // 禁用开始按钮
+            document.getElementById('btn-start').disabled = true;
+            
+            // 更新消息
+            document.getElementById('game-message').textContent = 
+                `${shipData.size}格${shipData.name}已移除，请重新放置。`;
+        }
+
+        // 预览船只放置
+        function previewShipPlacement(row, col) {
+            if (!gameState.currentShip || gameState.phase !== 'setup') return;
+            
+            clearPreview();
+            
+            const ship = gameState.currentShip;
+            const cells = getShipCells(row, col, ship.size, gameState.isHorizontal);
+            
+            // 检查是否有效位置
+            if (!isValidPlacement(cells, 'player')) return;
+            
+            // 高亮预览位置
+            cells.forEach(([r, c]) => {
+                const cell = document.querySelector(`.cell[data-player="true"][data-row="${r}"][data-col="${c}"]`);
+                if (cell) {
+                    cell.style.backgroundColor = 'rgba(79, 195, 247, 0.5)';
+                }
+            });
+        }
+
+        // 清除预览
+        function clearPreview() {
+            document.querySelectorAll('.cell[data-player="true"]').forEach(cell => {
+                cell.style.backgroundColor = '';
+            });
+        }
+
+        // 放置玩家船只
+        function placePlayerShip(row, col) {
+            if (gameState.phase !== 'setup' || !gameState.currentShip) return;
+            
+            const ship = gameState.currentShip;
+            const cells = getShipCells(row, col, ship.size, gameState.isHorizontal);
+            
+            // 检查是否有效位置
+            if (!isValidPlacement(cells, 'player')) {
+                document.getElementById('game-message').textContent = 
+                    `无法在此位置放置${ship.size}格${ship.name}，请选择其他位置。`;
+                return;
+            }
+            
+            // 放置船只
+            cells.forEach(([r, c]) => {
+                gameState.playerBoard[r][c].hasShip = true;
+                gameState.playerBoard[r][c].shipId = ship.id;
+                
+                const cell = document.querySelector(`.cell[data-player="true"][data-row="${r}"][data-col="${c}"]`);
+                if (cell) {
+                    // 添加船只颜色类
+                    cell.classList.add(ship.color);
+                }
+            });
+            
+            // 更新船只状态
+            const shipData = gameState.playerShips.find(s => s.id === ship.id);
+            if (shipData) {
+                shipData.placed = true;
+                shipData.positions = cells;
+                
+                // 标记船只选择项为已放置
+                const shipOption = document.querySelector(`.ship-option[data-ship-id="${ship.id}"]`);
+                if (shipOption) {
+                    shipOption.classList.add('placed');
+                }
+            }
+            
+            // 检查是否所有船只都已放置
+            const allShipsPlaced = gameState.playerShips.every(ship => ship.placed);
+            
+            if (allShipsPlaced) {
+                document.getElementById('game-message').textContent = 
+                    '所有船只已部署完毕！点击"开始游戏"按钮开始战斗。';
+                document.getElementById('btn-start').disabled = false;
+                document.getElementById('player-status').textContent = '已部署';
+                
+                // 选择下一个未放置的船只
+                const nextShip = gameState.playerShips.find(ship => !ship.placed);
+                if (nextShip) {
+                    selectShip(nextShip);
+                }
+            } else {
+                // 选择下一个未放置的船只
+                const nextShip = gameState.playerShips.find(ship => !ship.placed);
+                if (nextShip) {
+                    selectShip(nextShip);
+                    document.getElementById('game-message').textContent = 
+                        `${ship.size}格${ship.name}已放置。已选择${nextShip.size}格${nextShip.name}，请继续放置。`;
+                } else {
+                    document.getElementById('game-message').textContent = 
+                        `${ship.size}格${ship.name}已放置。请继续放置剩余船只。`;
+                }
+            }
+        }
+
+        // 获取船只占用的所有单元格
+        function getShipCells(row, col, size, isHorizontal) {
+            const cells = [];
+            for (let i = 0; i < size; i++) {
+                if (isHorizontal) {
+                    cells.push([row, col + i]);
+                } else {
+                    cells.push([row + i, col]);
+                }
+            }
+            return cells;
+        }
+
+        // 检查放置位置是否有效
+        function isValidPlacement(cells, boardType) {
+            const board = boardType === 'player' ? gameState.playerBoard : gameState.computerBoard;
+            
+            for (const [row, col] of cells) {
+                // 检查是否在棋盘范围内
+                if (row < 0 || row >= CONFIG.boardSize || col < 0 || col >= CONFIG.boardSize) {
+                    return false;
+                }
+                
+                // 检查是否已经有船只
+                if (board[row][col].hasShip) {
+                    return false;
+                }
+                
+                // 检查相邻位置（避免船只相邻）
+                if (boardType === 'player') {
+                    const directions = [
+                        [-1, -1], [-1, 0], [-1, 1],
+                        [0, -1],           [0, 1],
+                        [1, -1],  [1, 0],  [1, 1]
+                    ];
+                    
+                    for (const [dr, dc] of directions) {
+                        const r = row + dr;
+                        const c = col + dc;
+                        
+                        if (r >= 0 && r < CONFIG.boardSize && c >= 0 && c < CONFIG.boardSize) {
+                            if (board[r][c].hasShip) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return true;
+        }
+
+        // 随机部署玩家船只
+        function randomDeployPlayerShips() {
+            // 清空玩家棋盘
+            clearPlayerBoard();
+            
+            // 按船只大小从大到小排序，先放置大船
+            const shipsToPlace = [...gameState.playerShips].sort((a, b) => b.size - a.size);
+            
+            // 为每艘船只随机放置
+            shipsToPlace.forEach(ship => {
+                let placed = false;
+                let attempts = 0;
+                
+                while (!placed && attempts < 500) {
+                    attempts++;
+                    const isHorizontal = Math.random() > 0.5;
+                    const row = Math.floor(Math.random() * CONFIG.boardSize);
+                    const col = Math.floor(Math.random() * CONFIG.boardSize);
+                    
+                    const cells = getShipCells(row, col, ship.size, isHorizontal);
+                    
+                    if (isValidPlacement(cells, 'player')) {
+                        // 放置船只
+                        cells.forEach(([r, c]) => {
+                            gameState.playerBoard[r][c].hasShip = true;
+                            gameState.playerBoard[r][c].shipId = ship.id;
+                            
+                            const cell = document.querySelector(`.cell[data-player="true"][data-row="${r}"][data-col="${c}"]`);
+                            if (cell) {
+                                cell.classList.add(ship.color);
+                            }
+                        });
+                        
+                        ship.placed = true;
+                        ship.positions = cells;
+                        placed = true;
+                    }
+                }
+                
+                if (!placed) {
+                    console.error(`无法放置船只: ${ship.name}`);
+                }
+            });
+            
+            // 更新UI
+            setupShipSelection();
+            selectShip(gameState.playerShips[0]);
+            
+            // 检查是否所有船只都已放置
+            const allShipsPlaced = gameState.playerShips.every(ship => ship.placed);
+            
+            if (allShipsPlaced) {
+                document.getElementById('game-message').textContent = 
+                    '船只已随机部署完毕！点击"开始游戏"按钮开始战斗。';
+                document.getElementById('btn-start').disabled = false;
+                document.getElementById('player-status').textContent = '已部署';
+            } else {
+                document.getElementById('game-message').textContent = 
+                    '随机部署失败，请尝试手动放置或再次点击随机部署。';
+            }
+        }
+
+        // 随机部署电脑船只
+        function deployComputerShips() {
+            // 清空电脑棋盘
+            gameState.computerShips.forEach(ship => {
+                ship.placed = false;
+                ship.positions = [];
+                ship.hits = 0;
+                ship.sunk = false;
+            });
+            
+            for (let row = 0; row < CONFIG.boardSize; row++) {
+                for (let col = 0; col < CONFIG.boardSize; col++) {
+                    gameState.computerBoard[row][col].hasShip = false;
+                    gameState.computerBoard[row][col].shipId = null;
+                }
+            }
+            
+            // 按船只大小从大到小排序，先放置大船
+            const shipsToPlace = [...gameState.computerShips].sort((a, b) => b.size - a.size);
+            
+            // 为每艘船只随机放置
+            shipsToPlace.forEach(ship => {
+                let placed = false;
+                let attempts = 0;
+                
+                while (!placed && attempts < 500) {
+                    attempts++;
+                    const isHorizontal = Math.random() > 0.5;
+                    const row = Math.floor(Math.random() * CONFIG.boardSize);
+                    const col = Math.floor(Math.random() * CONFIG.boardSize);
+                    
+                    const cells = getShipCells(row, col, ship.size, isHorizontal);
+                    
+                    if (isValidPlacement(cells, 'computer')) {
+                        // 放置船只
+                        cells.forEach(([r, c]) => {
+                            gameState.computerBoard[r][c].hasShip = true;
+                            gameState.computerBoard[r][c].shipId = ship.id;
+                        });
+                        
+                        ship.placed = true;
+                        ship.positions = cells;
+                        placed = true;
+                    }
+                }
+                
+                if (!placed) {
+                    console.error(`电脑无法放置船只: ${ship.name}`);
+                }
+            });
+        }
+
+        // 清空玩家棋盘
+        function clearPlayerBoard() {
+            // 重置玩家棋盘状态
+            for (let row = 0; row < CONFIG.boardSize; row++) {
+                for (let col = 0; col < CONFIG.boardSize; col++) {
+                    gameState.playerBoard[row][col].hasShip = false;
+                    gameState.playerBoard[row][col].shipId = null;
+                    
+                    const cell = document.querySelector(`.cell[data-player="true"][data-row="${row}"][data-col="${col}"]`);
+                    if (cell) {
+                        // 移除所有船只颜色类
+                        CONFIG.ships.forEach(ship => {
+                            cell.classList.remove(ship.color);
+                        });
+                        cell.classList.remove('hit', 'miss', 'ship-sunk');
+                    }
+                }
+            }
+            
+            // 重置玩家船只状态
+            gameState.playerShips.forEach(ship => {
+                ship.placed = false;
+                ship.positions = [];
+                ship.hits = 0;
+                ship.sunk = false;
+            });
+            
+            // 重置UI
+            setupShipSelection();
+            selectShip(gameState.playerShips[0]);
+            
+            document.getElementById('game-message').textContent = 
+                '棋盘已重置。请选择船只并在你的海域中放置。';
+            document.getElementById('btn-start').disabled = true;
+            document.getElementById('player-status').textContent = '部署中';
+        }
+
+        // 开始游戏
+        function startGame() {
+            if (gameState.phase === 'battle') return;
+            
+            // 检查是否所有船只都已放置
+            const allShipsPlaced = gameState.playerShips.every(ship => ship.placed);
+            if (!allShipsPlaced) {
+                document.getElementById('game-message').textContent = 
+                    '请先部署所有船只再开始游戏！';
+                return;
+            }
+            
+            // 部署电脑船只
+            deployComputerShips();
+            
+            // 重置电脑AI状态
+            resetComputerAI();
+            
+            // 切换到战斗阶段
+            gameState.phase = 'battle';
+            gameState.gameStarted = true;
+            gameState.isPlayerTurn = true;
+            gameState.turnCounter = 0;
+            gameState.playerShipsRemaining = gameState.playerShips.length;
+            gameState.computerShipsRemaining = gameState.computerShips.length;
+            
+            // 更新UI
+            document.getElementById('game-message').textContent = 
+                '游戏开始！你的回合 - 点击电脑海域进行攻击。';
+            document.getElementById('game-status').textContent = '战斗中';
+            document.getElementById('player-status').textContent = '被攻击中';
+            document.getElementById('computer-status').textContent = '被攻击中';
+            
+            // 禁用部署相关按钮
+            document.getElementById('btn-random').disabled = true;
+            document.getElementById('btn-reset').disabled = true;
+            document.getElementById('btn-start').disabled = true;
+            
+            updateGameInfo();
+        }
+
+        // 重置电脑AI状态
+        function resetComputerAI() {
+            computerAI.mode = "hunt";
+            computerAI.lastHit = null;
+            computerAI.targetShipId = null;
+            computerAI.possibleDirections = ["up", "right", "down", "left"];
+            computerAI.currentDirection = null;
+            computerAI.hitsInTarget = 0;
+            computerAI.nextTargets = [];
+            computerAI.searchMode = "probability";
+            computerAI.parity = Math.floor(Math.random() * 2);
+            
+            // 初始化概率图
+            initProbabilityMap();
+        }
+
+        // 更新概率图
+        function updateProbabilityMap() {
+            // 重置概率图
+            for (let row = 0; row < CONFIG.boardSize; row++) {
+                for (let col = 0; col < CONFIG.boardSize; col++) {
+                    computerAI.probabilityMap[row][col] = 0;
+                }
+            }
+            
+            // 为每个未击中的位置计算概率
+            for (let row = 0; row < CONFIG.boardSize; row++) {
+                for (let col = 0; col < CONFIG.boardSize; col++) {
+                    if (!isAlreadyAttacked(row, col)) {
+                        // 计算这个位置放置每种船只的可能性
+                        CONFIG.ships.forEach(ship => {
+                            for (let i = 0; i < ship.count; i++) {
+                                // 水平放置
+                                if (col + ship.size <= CONFIG.boardSize) {
+                                    let valid = true;
+                                    for (let k = 0; k < ship.size; k++) {
+                                        if (isAlreadyAttacked(row, col + k)) {
+                                            valid = false;
+                                            break;
+                                        }
+                                    }
+                                    if (valid) {
+                                        for (let k = 0; k < ship.size; k++) {
+                                            computerAI.probabilityMap[row][col + k]++;
+                                        }
+                                    }
+                                }
+                                
+                                // 垂直放置
+                                if (row + ship.size <= CONFIG.boardSize) {
+                                    let valid = true;
+                                    for (let k = 0; k < ship.size; k++) {
+                                        if (isAlreadyAttacked(row + k, col)) {
+                                            valid = false;
+                                            break;
+                                        }
+                                    }
+                                    if (valid) {
+                                        for (let k = 0; k < ship.size; k++) {
+                                            computerAI.probabilityMap[row + k][col]++;
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+        }
+
+        // 获取最高概率位置
+        function getHighestProbabilityPosition() {
+            let maxProb = -1;
+            let bestPositions = [];
+            
+            for (let row = 0; row < CONFIG.boardSize; row++) {
+                for (let col = 0; col < CONFIG.boardSize; col++) {
+                    if (!isAlreadyAttacked(row, col)) {
+                        if (computerAI.probabilityMap[row][col] > maxProb) {
+                            maxProb = computerAI.probabilityMap[row][col];
+                            bestPositions = [{row, col}];
+                        } else if (computerAI.probabilityMap[row][col] === maxProb) {
+                            bestPositions.push({row, col});
+                        }
+                    }
+                }
+            }
+            
+            if (bestPositions.length > 0) {
+                return bestPositions[Math.floor(Math.random() * bestPositions.length)];
+            }
+            
+            return null;
+        }
+
+        // 玩家攻击
+        function playerAttack(row, col) {
+            if (gameState.phase !== 'battle' || !gameState.isPlayerTurn) return;
+            
+            const cellState = gameState.computerBoard[row][col];
+            const cell = document.querySelector(`.cell[data-player="false"][data-row="${row}"][data-col="${col}"]`);
+            
+            // 检查是否已经攻击过这个位置
+            if (cellState.isHit || cellState.isMiss) {
+                document.getElementById('game-message').textContent = 
+                    `位置(${String.fromCharCode(65 + col)}${row + 1})已经攻击过了，请选择其他位置。`;
+                return;
+            }
+            
+            // 执行攻击
+            if (cellState.hasShip) {
+                // 击中船只
+                cellState.isHit = true;
+                // 先移除船只颜色类，然后添加hit类
+                CONFIG.ships.forEach(ship => {
+                    cell.classList.remove(ship.color);
+                });
+                cell.classList.add('hit');
+                
+                // 找到被击中的船只
+                const shipId = cellState.shipId;
+                const ship = gameState.computerShips.find(s => s.id === shipId);
+                
+                if (ship) {
+                    // 设置data-ship-size属性
+                    cell.dataset.shipSize = ship.size;
+                    
+                    ship.hits++;
+                    
+                    // 检查船只是否被击沉
+                    if (ship.hits === ship.size && !ship.sunk) {
+                        ship.sunk = true;
+                        gameState.computerShipsRemaining--;
+                        
+                        // 标记击沉的船只
+                        ship.positions.forEach(([r, c]) => {
+                            const sunkCell = document.querySelector(`.cell[data-player="false"][data-row="${r}"][data-col="${c}"]`);
+                            if (sunkCell) {
+                                CONFIG.ships.forEach(shipClass => {
+                                    sunkCell.classList.remove(shipClass.color);
+                                });
+                                sunkCell.classList.remove('hit');
+                                sunkCell.classList.add('ship-sunk');
+                                delete sunkCell.dataset.shipSize;
+                            }
+                        });
+                        
+                        document.getElementById('game-message').textContent = 
+                            `🎯 击中了电脑的${ship.size}格${ship.name}！这艘船已被完全击沉！`;
+                    } else {
+                        document.getElementById('game-message').textContent = 
+                            `💥 击中了电脑的${ship.size}格${ship.name}！`;
+                    }
+                }
+                
+                // 检查游戏是否结束
+                if (gameState.computerShipsRemaining === 0) {
+                    endGame(true);
+                    return;
+                }
+            } else {
+                // 未击中
+                cellState.isMiss = true;
+                cell.classList.add('miss');
+                document.getElementById('game-message').textContent = 
+                    `🌊 位置(${String.fromCharCode(65 + col)}${row + 1})没有击中目标。`;
+            }
+            
+            // 切换到电脑回合
+            gameState.isPlayerTurn = false;
+            gameState.turnCounter++;
+            updateGameInfo();
+            
+            // 电脑攻击
+            setTimeout(computerAttack, 800);
+        }
+
+        // 电脑攻击
+        function computerAttack() {
+            if (gameState.phase !== 'battle' || gameState.isPlayerTurn) return;
+            
+            let attackPosition = getComputerAttackPosition();
+            
+            if (!attackPosition) {
+                attackPosition = getRandomAttackPosition();
+            }
+            
+            if (!attackPosition) {
+                gameState.isPlayerTurn = true;
+                updateGameInfo();
+                return;
+            }
+            
+            const { row, col } = attackPosition;
+            const cellState = gameState.playerBoard[row][col];
+            const cell = document.querySelector(`.cell[data-player="true"][data-row="${row}"][data-col="${col}"]`);
+            
+            if (cellState.hasShip) {
+                // 击中船只
+                cellState.isHit = true;
+                // 先移除船只颜色类，然后添加hit类
+                CONFIG.ships.forEach(ship => {
+                    cell.classList.remove(ship.color);
+                });
+                cell.classList.add('hit');
+                
+                // 找到被击中的船只
+                const shipId = cellState.shipId;
+                const ship = gameState.playerShips.find(s => s.id === shipId);
+                
+                if (ship) {
+                    // 设置data-ship-size属性
+                    cell.dataset.shipSize = ship.size;
+                    
+                    ship.hits++;
+                    
+                    // 更新电脑AI状态
+                    handleComputerHit(row, col, ship);
+                    
+                    // 检查船只是否被击沉
+                    if (ship.hits === ship.size && !ship.sunk) {
+                        ship.sunk = true;
+                        gameState.playerShipsRemaining--;
+                        
+                        // 船只被击沉，重置AI状态
+                        resetComputerHunt();
+                        
+                        // 标记击沉的船只
+                        ship.positions.forEach(([r, c]) => {
+                            const sunkCell = document.querySelector(`.cell[data-player="true"][data-row="${r}"][data-col="${c}"]`);
+                            if (sunkCell) {
+                                CONFIG.ships.forEach(shipClass => {
+                                    sunkCell.classList.remove(shipClass.color);
+                                });
+                                sunkCell.classList.remove('hit');
+                                sunkCell.classList.add('ship-sunk');
+                                delete sunkCell.dataset.shipSize;
+                            }
+                        });
+                        
+                        document.getElementById('game-message').textContent = 
+                            `💀 电脑击沉了你的${ship.size}格${ship.name}！`;
+                    } else {
+                        document.getElementById('game-message').textContent = 
+                            `💥 电脑击中了你的${ship.size}格${ship.name}！`;
+                    }
+                }
+                
+                // 检查游戏是否结束
+                if (gameState.playerShipsRemaining === 0) {
+                    endGame(false);
+                    return;
+                }
+            } else {
+                // 未击中
+                cellState.isMiss = true;
+                cell.classList.add('miss');
+                
+                // 更新电脑AI状态
+                handleComputerMiss(row, col);
+                
+                document.getElementById('game-message').textContent = 
+                    `🌊 电脑攻击位置(${String.fromCharCode(65 + col)}${row + 1})但未击中。`;
+            }
+            
+            // 切换回玩家回合
+            gameState.isPlayerTurn = true;
+            updateGameInfo();
+        }
+
+        // 获取电脑攻击位置
+        function getComputerAttackPosition() {
+            if (computerAI.nextTargets.length > 0) {
+                return computerAI.nextTargets.shift();
+            }
+            
+            if (computerAI.mode === "target" && computerAI.currentDirection && computerAI.lastHit) {
+                const nextPos = getNextPositionInDirection(computerAI.lastHit, computerAI.currentDirection);
+                if (nextPos && !isAlreadyAttacked(nextPos.row, nextPos.col)) {
+                    return nextPos;
+                } else {
+                    const oppositeDir = getOppositeDirection(computerAI.currentDirection);
+                    const oppositePos = getNextPositionInDirection(computerAI.lastHit, oppositeDir);
+                    if (oppositePos && !isAlreadyAttacked(oppositePos.row, oppositePos.col)) {
+                        computerAI.currentDirection = oppositeDir;
+                        return oppositePos;
+                    } else {
+                        computerAI.mode = "hunt";
+                        computerAI.currentDirection = null;
+                    }
+                }
+            }
+            
+            if (computerAI.mode === "hunt" && computerAI.lastHit) {
+                while (computerAI.possibleDirections.length > 0) {
+                    const direction = computerAI.possibleDirections.shift();
+                    const nextPos = getNextPositionInDirection(computerAI.lastHit, direction);
+                    if (nextPos && !isAlreadyAttacked(nextPos.row, nextPos.col)) {
+                        computerAI.currentDirection = direction;
+                        computerAI.mode = "target";
+                        return nextPos;
+                    }
+                }
+                
+                resetComputerHunt();
+            }
+            
+            if (computerAI.searchMode === "probability") {
+                updateProbabilityMap();
+                return getHighestProbabilityPosition();
+            } else {
+                return getRandomAttackPosition();
+            }
+        }
+
+        // 获取随机攻击位置
+        function getRandomAttackPosition() {
+            let attempts = 0;
+            while (attempts < 100) {
+                attempts++;
+                const row = Math.floor(Math.random() * CONFIG.boardSize);
+                const col = Math.floor(Math.random() * CONFIG.boardSize);
+                
+                if (!isAlreadyAttacked(row, col)) {
+                    return { row, col };
+                }
+            }
+            return null;
+        }
+
+        // 获取指定方向的下一个位置
+        function getNextPositionInDirection(position, direction) {
+            let { row, col } = position;
+            
+            switch(direction) {
+                case "up": row--; break;
+                case "down": row++; break;
+                case "left": col--; break;
+                case "right": col++; break;
+            }
+            
+            if (row >= 0 && row < CONFIG.boardSize && col >= 0 && col < CONFIG.boardSize) {
+                return { row, col };
+            }
+            
+            return null;
+        }
+
+        // 获取相反方向
+        function getOppositeDirection(direction) {
+            switch(direction) {
+                case "up": return "down";
+                case "down": return "up";
+                case "left": return "right";
+                case "right": return "left";
+            }
+            return null;
+        }
+
+        // 检查位置是否已经被攻击过
+        function isAlreadyAttacked(row, col) {
+            const cell = gameState.playerBoard[row][col];
+            return cell.isHit || cell.isMiss;
+        }
+
+        // 处理电脑击中
+        function handleComputerHit(row, col, ship) {
+            if (computerAI.mode === "hunt") {
+                computerAI.mode = "target";
+                computerAI.lastHit = { row, col };
+                computerAI.targetShipId = ship.id;
+                computerAI.hitsInTarget = 1;
+                computerAI.possibleDirections = ["up", "right", "down", "left"];
+                computerAI.currentDirection = null;
+                
+                addTargetsAroundHit(row, col);
+            } else if (computerAI.mode === "target") {
+                computerAI.hitsInTarget++;
+                computerAI.lastHit = { row, col };
+                
+                if (computerAI.hitsInTarget >= ship.size) {
+                    resetComputerHunt();
+                }
+            }
+        }
+
+        // 处理电脑未击中
+        function handleComputerMiss(row, col) {
+            if (computerAI.mode === "target") {
+                if (computerAI.currentDirection) {
+                    computerAI.currentDirection = getOppositeDirection(computerAI.currentDirection);
+                    
+                    const oppositePos = getNextPositionInDirection(computerAI.lastHit, computerAI.currentDirection);
+                    if (!oppositePos || isAlreadyAttacked(oppositePos.row, oppositePos.col)) {
+                        computerAI.mode = "hunt";
+                        computerAI.currentDirection = null;
+                    }
+                }
+            } else if (computerAI.mode === "hunt") {
+                if (computerAI.possibleDirections.length === 0) {
+                    resetComputerHunt();
+                }
+            }
+        }
+
+        // 重置电脑狩猎状态
+        function resetComputerHunt() {
+            computerAI.mode = "hunt";
+            computerAI.lastHit = null;
+            computerAI.targetShipId = null;
+            computerAI.possibleDirections = ["up", "right", "down", "left"];
+            computerAI.currentDirection = null;
+            computerAI.hitsInTarget = 0;
+            computerAI.nextTargets = [];
+        }
+
+        // 在击中位置周围添加目标
+        function addTargetsAroundHit(row, col) {
+            const directions = [
+                { row: row - 1, col },
+                { row: row + 1, col },
+                { row, col: col - 1 },
+                { row, col: col + 1 }
+            ];
+            
+            for (const pos of directions) {
+                if (pos.row >= 0 && pos.row < CONFIG.boardSize && 
+                    pos.col >= 0 && pos.col < CONFIG.boardSize &&
+                    !isAlreadyAttacked(pos.row, pos.col)) {
+                    computerAI.nextTargets.push({ row: pos.row, col: pos.col });
+                }
+            }
+        }
+
+        // 结束游戏
+        function endGame(playerWon) {
+            gameState.phase = 'end';
+            gameState.gameStarted = false;
+            
+            document.getElementById('game-status').textContent = '已结束';
+            
+            if (playerWon) {
+                document.getElementById('game-message').innerHTML = 
+                    `<h3>🎉 恭喜你获胜！ 🎉</h3>
+                     <p>你击沉了电脑的所有${gameState.computerShips.length}艘船！</p>
+                     <p>总共用了 ${gameState.turnCounter} 个回合。</p>`;
+                document.getElementById('player-status').textContent = '胜利';
+                document.getElementById('computer-status').textContent = '失败';
+            } else {
+                document.getElementById('game-message').innerHTML = 
+                    `<h3>💀 游戏结束 💀</h3>
+                     <p>电脑击沉了你所有的船只！</p>
+                     <p>坚持了 ${gameState.turnCounter} 个回合。</p>`;
+                document.getElementById('player-status').textContent = '失败';
+                document.getElementById('computer-status').textContent = '胜利';
+            }
+            
+            // 显示所有电脑船只位置
+            gameState.computerShips.forEach(ship => {
+                ship.positions.forEach(([row, col]) => {
+                    const cell = document.querySelector(`.cell[data-player="false"][data-row="${row}"][data-col="${col}"]`);
+                    if (cell && !cell.classList.contains('hit') && !cell.classList.contains('ship-sunk')) {
+                        cell.classList.add(ship.color);
+                        cell.style.opacity = '0.7';
+                    }
+                });
+            });
+            
+            // 启用重新开始按钮
+            document.getElementById('btn-start').textContent = '重新开始';
+            document.getElementById('btn-start').disabled = false;
+            
+            document.getElementById('btn-random').disabled = false;
+            document.getElementById('btn-reset').disabled = false;
+        }
+
+        // 重新开始游戏
+        function restartGame() {
+            // 重置游戏状态
+            gameState.phase = 'setup';
+            gameState.currentShip = gameState.playerShips[0];
+            gameState.selectedShipId = gameState.playerShips[0].id;
+            gameState.isHorizontal = true;
+            gameState.gameStarted = false;
+            
+            document.getElementById('game-status').textContent = '部署中';
+            
+            // 重置棋盘
+            clearPlayerBoard();
+            deployComputerShips();
+            resetComputerAI();
+            
+            // 清空电脑棋盘的攻击痕迹
+            document.querySelectorAll('.cell[data-player="false"]').forEach(cell => {
+                cell.classList.remove('hit', 'miss', 'ship-sunk');
+                CONFIG.ships.forEach(ship => {
+                    cell.classList.remove(ship.color);
+                });
+                cell.style.opacity = '';
+            });
+            
+            document.getElementById('game-message').textContent = 
+                '游戏已重置。请部署你的船只。';
+            document.getElementById('player-status').textContent = '部署中';
+            document.getElementById('computer-status').textContent = '等待中';
+            
+            // 重置按钮
+            document.getElementById('btn-start').textContent = '开始游戏';
+            
+            updateGameInfo();
+        }
+
+        // 更新游戏信息
+        function updateGameInfo() {
+            document.getElementById('player-ships-remaining').textContent = gameState.playerShipsRemaining;
+            document.getElementById('computer-ships-remaining').textContent = gameState.computerShipsRemaining;
+            document.getElementById('turn-counter').textContent = gameState.turnCounter;
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 方向控制按钮
+            document.getElementById('btn-horizontal').addEventListener('click', () => {
+                gameState.isHorizontal = true;
+                document.getElementById('btn-horizontal').classList.add('active');
+                document.getElementById('btn-vertical').classList.remove('active');
+                if (gameState.currentShip) {
+                    document.getElementById('game-message').textContent = 
+                        `已选择水平方向放置${gameState.currentShip.size}格${gameState.currentShip.name}。`;
+                }
+            });
+            
+            document.getElementById('btn-vertical').addEventListener('click', () => {
+                gameState.isHorizontal = false;
+                document.getElementById('btn-vertical').classList.add('active');
+                document.getElementById('btn-horizontal').classList.remove('active');
+                if (gameState.currentShip) {
+                    document.getElementById('game-message').textContent = 
+                        `已选择垂直方向放置${gameState.currentShip.size}格${gameState.currentShip.name}。`;
+                }
+            });
+            
+            // 控制按钮
+            document.getElementById('btn-start').addEventListener('click', startGame);
+            document.getElementById('btn-random').addEventListener('click', randomDeployPlayerShips);
+            document.getElementById('btn-reset').addEventListener('click', clearPlayerBoard);
+            
+            // 修改开始按钮，点击重新开始
+            document.getElementById('btn-start').addEventListener('click', function() {
+                if (gameState.phase === 'end') {
+                    restartGame();
+                } else {
+                    startGame();
+                }
+            });
+            
+            // 初始禁用开始按钮
+            document.getElementById('btn-start').disabled = true;
+        }
+
+        // 初始化游戏
+        window.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>

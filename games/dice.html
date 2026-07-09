@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>骰子大战</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: #0a0a1a;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  overflow-x: hidden;
+}
+h1 {
+  font-size: 2.8em;
+  margin: 20px 0;
+  background: linear-gradient(135deg, #ff6b6b, #ffd700, #6bff6b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 6px;
+}
+.mode-select { display: flex; gap: 16px; margin: 8px 0 18px; }
+.mode-btn {
+  padding: 10px 32px; font-size: 1.05em;
+  background: rgba(255,255,255,0.07); color: #888;
+  border: 2px solid rgba(255,255,255,0.12);
+  border-radius: 12px; cursor: pointer; transition: all 0.3s; letter-spacing: 1px;
+}
+.mode-btn:hover { background: rgba(255,255,255,0.13); color: #ddd; }
+.mode-btn.selected { background: rgba(255,215,0,0.12); border-color: #ffd700; color: #ffd700; box-shadow: 0 0 18px rgba(255,215,0,0.18); }
+
+.arena {
+  position: relative; width: 900px; height: 500px;
+  background: radial-gradient(ellipse at center, rgba(40,40,80,0.6) 0%, transparent 70%);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 20px;
+  display: flex; align-items: center; justify-content: space-around; padding: 20px; margin: 8px 20px;
+}
+.vs-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2em; color: rgba(255,100,100,0.22); font-weight: bold; pointer-events: none; }
+.player-zone { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 320px; }
+.player-name { font-size: 1.5em; font-weight: bold; padding: 5px 28px; border-radius: 18px; transition: all 0.3s; letter-spacing: 2px; }
+.p1 .player-name { background: rgba(80,160,255,0.18); color: #5bc0de; border: 1px solid rgba(80,160,255,0.35); }
+.p2 .player-name { background: rgba(255,120,80,0.18); color: #de6b5b; border: 1px solid rgba(255,120,80,0.35); }
+.player-zone.active .player-name { box-shadow: 0 0 24px rgba(255,215,0,0.45); border-color: #ffd700; }
+.hp-container { width: 100%; }
+.hp-label { display: flex; justify-content: space-between; font-size: 0.88em; margin-bottom: 3px; color: #999; }
+.hp-bar-bg { width: 100%; height: 15px; background: rgba(255,255,255,0.06); border-radius: 8px; overflow: hidden; }
+.hp-bar-fill { height: 100%; border-radius: 8px; transition: width 0.5s ease; }
+.p1 .hp-bar-fill { background: linear-gradient(90deg, #3a9fd9, #5bc0de); }
+.p2 .hp-bar-fill { background: linear-gradient(90deg, #d93a5b, #de6b5b); }
+.dice-row { display: flex; gap: 8px; justify-content: center; min-height: 64px; align-items: center; }
+.die {
+  width: 56px; height: 56px;
+  background: linear-gradient(145deg, #ffffff, #e8e8e8);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 5px 0 #ccc, 0 7px 12px rgba(0,0,0,0.38), inset 0 -2px 3px rgba(0,0,0,0.1), inset 0 2px 3px rgba(255,255,255,0.8);
+  user-select: none;
+}
+.die.rolling { animation: diceRoll 0.12s infinite; box-shadow: 0 5px 0 #999, 0 7px 12px rgba(0,0,0,0.5); }
+.die.stopped { animation: diceStop 0.28s ease-out; }
+.die.ai-rolling { animation: diceRoll 0.12s infinite; box-shadow: 0 5px 0 #aaa, 0 7px 12px rgba(0,0,0,0.45); }
+@keyframes diceRoll { 0% { transform: translateY(-6px) rotate(-10deg); } 50% { transform: translateY(6px) rotate(10deg); } 100% { transform: translateY(-6px) rotate(-10deg); } }
+@keyframes diceStop { 0% { transform: scale(1.2); } 50% { transform: scale(0.88); } 100% { transform: scale(1); } }
+.result-strip { width: 100%; min-height: 38px; background: rgba(255,255,255,0.04); border-radius: 8px; padding: 4px 10px; text-align: center; font-size: 0.88em; color: #bbb; display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; }
+.result-strip .badge { padding: 2px 8px; border-radius: 8px; font-size: 0.83em; }
+.result-strip .badge.win { background: rgba(100,255,100,0.18); color: #6f6; }
+.result-strip .badge.hit { background: rgba(255,80,80,0.18); color: #f66; }
+.bottom-panel { text-align: center; margin: 14px; }
+.msg-line { font-size: 1.35em; min-height: 38px; color: #ffd700; text-shadow: 0 0 11px rgba(255,215,0,0.5); margin-bottom: 10px; letter-spacing: 1px; }
+.roll-info { font-size: 0.93em; color: #888; margin-bottom: 10px; }
+.roll-dots { display: flex; gap: 7px; justify-content: center; margin-bottom: 12px; }
+.roll-dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,0.11); transition: all 0.3s; }
+.roll-dot.active { background: #ffd700; box-shadow: 0 0 9px #ffd700; transform: scale(1.3); }
+.roll-dot.done { background: rgba(100,255,100,0.5); }
+.btn-primary {
+  padding: 12px 44px; font-size: 1.08em;
+  background: linear-gradient(135deg, #ffd700, #ff9d00);
+  color: #1a1a2e; border: none; border-radius: 28px;
+  cursor: pointer; font-weight: bold; letter-spacing: 2px;
+  box-shadow: 0 4px 16px rgba(255,200,0,0.28); transition: all 0.2s;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(255,200,0,0.48); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { background: #444; color: #888; cursor: not-allowed; box-shadow: none; transform: none; }
+.hint { margin-top: 7px; font-size: 0.84em; color: #555; }
+.win-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 200; }
+.win-overlay.show { display: flex; }
+.win-title { font-size: 3em; font-weight: bold; margin-bottom: 10px; letter-spacing: 4px; }
+.win-title.p1 { color: #5bc0de; text-shadow: 0 0 38px rgba(91,192,222,0.7); }
+.win-title.p2 { color: #de6b5b; text-shadow: 0 0 38px rgba(222,107,91,0.7); }
+.win-title.ai  { color: #c07fff; text-shadow: 0 0 38px rgba(192,127,255,0.7); }
+.win-sub { font-size: 1.15em; color: #aaa; margin-bottom: 26px; }
+</style>
+</head>
+<body>
+
+<h1>骰 子 大 战</h1>
+
+<div class="mode-select">
+  <button class="mode-btn selected" id="btnPVP" onclick="setMode('pvp')">双人对战</button>
+  <button class="mode-btn" id="btnPVE" onclick="setMode('pve')">人机对战</button>
+</div>
+
+<div class="arena">
+  <div class="vs-badge">⚔</div>
+  <div class="player-zone p1" id="zone1">
+    <div class="player-name">玩家 1</div>
+    <div class="hp-container">
+      <div class="hp-label"><span>生命值</span><span id="p1hpnum">100</span></div>
+      <div class="hp-bar-bg"><div class="hp-bar-fill" id="p1hpbar" style="width:100%"></div></div>
+    </div>
+    <div class="dice-row" id="p1dice"></div>
+    <div class="result-strip" id="p1result"></div>
+  </div>
+  <div class="player-zone p2" id="zone2">
+    <div class="player-name" id="p2name">玩家 2</div>
+    <div class="hp-container">
+      <div class="hp-label"><span>生命值</span><span id="p2hpnum">100</span></div>
+      <div class="hp-bar-bg"><div class="hp-bar-fill" id="p2hpbar" style="width:100%"></div></div>
+    </div>
+    <div class="dice-row" id="p2dice"></div>
+    <div class="result-strip" id="p2result"></div>
+  </div>
+</div>
+
+<div class="bottom-panel">
+  <div class="msg-line" id="msg">请选择模式后按「开始游戏」</div>
+  <div class="roll-info">已停止: <span id="stoppedCount">0</span> / 5</div>
+  <div class="roll-dots">
+    <div class="roll-dot" id="dot0"></div><div class="roll-dot" id="dot1"></div>
+    <div class="roll-dot" id="dot2"></div><div class="roll-dot" id="dot3"></div>
+    <div class="roll-dot" id="dot4"></div>
+  </div>
+  <button class="btn-primary" id="actionBtn" onclick="handleInput()">开始游戏</button>
+  <div class="hint" id="hintText">按 空格键 或点击按钮 停止一颗骰子</div>
+</div>
+
+<div class="win-overlay" id="winOverlay">
+  <div class="win-title" id="winTitle">玩家 1</div>
+  <div class="win-sub">胜利！</div>
+  <button class="btn-primary" onclick="location.reload()">再来一局</button>
+</div>
+
+<script>
+// =====================================================================
+// STATE MACHINE
+// phase: 'idle' | 'human_turn' | 'ai_turn' | 'resolving' | 'gameover'
+// current: 0 | 1 (whose turn)
+// nextDie: 0..5 (how many dice have been stopped)
+// aiTimeouts: [] (array of timer IDs to cancel on phase change)
+// =====================================================================
+const $ = id => document.getElementById(id);
+
+const S = {
+  players: [{hp:100, dice:[null,null,null,null,null]}, {hp:100, dice:[null,null,null,null,null]}],
+  current: 0,
+  nextDie: 0,
+  phase: 'idle',
+  aiTimeouts: []
+};
+
+let gameMode = 'pvp';
+
+function setMode(mode) {
+  gameMode = mode;
+  $('btnPVP').classList.toggle('selected', mode === 'pvp');
+  $('btnPVE').classList.toggle('selected', mode === 'pve');
+  $('p2name').innerHTML = mode === 'pve'
+    ? '电脑 <span style="font-size:0.7em;padding:1px 7px;background:rgba(192,127,255,0.18);color:#c07fff;border:1px solid rgba(192,127,255,0.35);border-radius:8px;margin-left:5px">AI</span>'
+    : '玩家 2';
+}
+
+function cancelAI() {
+  S.aiTimeouts.forEach(t => clearTimeout(t));
+  S.aiTimeouts = [];
+}
+
+// =====================================================================
+// DICE UTILS
+// =====================================================================
+const dots = {
+  1:[[30,30]], 2:[[16,16],[44,44]],
+  3:[[16,16],[30,30],[44,44]],
+  4:[[16,16],[44,16],[16,44],[44,44]],
+  5:[[16,16],[44,16],[30,30],[16,44],[44,44]],
+  6:[[16,16],[44,16],[16,30],[44,30],[16,44],[44,44]]
+};
+function mkSVG(v) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 60 60');
+  svg.style.width = svg.style.height = '100%';
+  const bg = document.createElementNS('http://www.w3.org/2000/svg','rect');
+  bg.setAttribute('width','60'); bg.setAttribute('height','60');
+  bg.setAttribute('fill','white'); bg.setAttribute('rx','8');
+  svg.appendChild(bg);
+  dots[v].forEach(([cx,cy]) => {
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',cx); c.setAttribute('cy',cy); c.setAttribute('r','6');
+    c.setAttribute('fill','#e94560');
+    svg.appendChild(c);
+  });
+  return svg;
+}
+const rnd = () => 1 + Math.floor(Math.random() * 6);
+
+// =====================================================================
+// ANALYSIS
+// =====================================================================
+function analyze(dice) {
+  const cnt = {};
+  dice.forEach(v => cnt[v] = (cnt[v]||0) + 1);
+  const vals = Object.values(cnt).sort((a,b)=>b-a);
+  const nums = Object.keys(cnt).map(Number).sort((a,b)=>a-b);
+  const consec = nums.length===5 && nums[4]-nums[0]===4;
+  if (vals[0]===5) return {label:'五同', dmg:0, win:true};
+  if (vals[0]===3 && vals[1]===2) return {label:'满堂红', dmg:0, win:true};
+  if (consec) return {label:'顺子', dmg:0, win:true};
+  if (vals[0]===4) { const a=+Object.keys(cnt).find(k=>cnt[k]===4); return {label:'四条 '+a, dmg:48*a}; }
+  if (vals[0]===3) { const a=+Object.keys(cnt).find(k=>cnt[k]===3); return {label:'三条 '+a, dmg:15*a}; }
+  if (vals[0]===2 && vals[1]===2) {
+    const [a,b]=Object.keys(cnt).filter(k=>cnt[k]===2).map(Number).sort((x,y)=>y-x);
+    return {label:'两对 '+a+' '+b, dmg:4*(a+b)};
+  }
+  if (vals[0]===2) { const a=+Object.keys(cnt).find(k=>cnt[k]===2); return {label:'对子 '+a, dmg:2*a}; }
+  return {label:'散牌', dmg:6};
+}
+
+// =====================================================================
+// RENDER
+// =====================================================================
+function render() {
+  const turnActive = S.phase==='human_turn'||S.phase==='ai_turn';
+  $('zone1').classList.toggle('active', S.current===0 && turnActive);
+  $('zone2').classList.toggle('active', S.current===1 && turnActive);
+
+  for (let p=0;p<2;p++) {
+    const row = p===0 ? $('p1dice') : $('p2dice');
+    row.innerHTML='';
+    S.players[p].dice.forEach(val => {
+      const d = document.createElement('div');
+      d.className='die';
+      if (val===null) {
+        d.style.background='rgba(255,255,255,0.05)';
+        d.style.boxShadow='none';
+        d.textContent='?';
+        d.style.color='rgba(255,255,255,0.14)';
+        d.style.fontSize='19px';
+      } else {
+        d.appendChild(mkSVG(val));
+      }
+      row.appendChild(d);
+    });
+    $('p'+(p+1)+'hpnum').textContent = S.players[p].hp;
+    $('p'+(p+1)+'hpbar').style.width = S.players[p].hp+'%';
+  }
+
+  for (let i=0;i<5;i++) {
+    const dot = $('dot'+i);
+    dot.className='roll-dot';
+    if (i < S.nextDie) dot.classList.add('done');
+    else if (i===S.nextDie && S.phase==='human_turn') dot.classList.add('active');
+  }
+  $('stoppedCount').textContent = S.nextDie;
+
+  if (S.phase==='idle') {
+    $('msg').textContent = '请按「开始游戏」或空格键开始';
+  } else if (S.phase==='gameover') {
+    $('msg').textContent = '游戏结束';
+  } else if (S.phase==='resolving') {
+    $('msg').textContent = '判定中…';
+  } else {
+    const who = getName(S.current);
+    if (S.phase==='ai_turn') {
+      $('msg').textContent = who + ' 投骰中…';
+    } else {
+      $('msg').textContent = who + ' — 请按空格键停止一颗骰子';
+    }
+  }
+}
+
+function getName(idx) { return idx===0 ? '玩家 1' : (gameMode==='pve' ? '电脑' : '玩家 2'); }
+function isAI() { return gameMode==='pve' && S.current===1; }
+
+// =====================================================================
+// INPUT HANDLER — single entry point
+// =====================================================================
+function handleInput() {
+  if (S.phase==='gameover') return;
+
+  if (S.phase==='idle') {
+    startRound();
+    return;
+  }
+
+  if (S.phase==='ai_turn') return;      // AI is rolling, ignore
+  if (S.phase==='resolving') return;    // resolving damage, ignore
+
+  if (S.phase==='human_turn') {
+    humanStopNext();
+  }
+}
+
+// =====================================================================
+// HUMAN TURN
+// =====================================================================
+function startRound() {
+  cancelAI();
+  S.phase = isAI() ? 'ai_turn' : 'human_turn';
+  S.nextDie = 0;
+  S.players[S.current].dice = [null,null,null,null,null];
+  $('p1result').innerHTML='';
+  $('p2result').innerHTML='';
+  $('actionBtn').disabled = true;
+  $('hintText').textContent = S.phase==='ai_turn' ? '电脑投骰中…' : '点击屏幕、空格键或按钮 停止一颗骰子';
+
+  const row = S.current===0 ? $('p1dice') : $('p2dice');
+  row.querySelectorAll('.die').forEach(el => {
+    el.innerHTML=''; el.appendChild(mkSVG(rnd()));
+    el.classList.add('rolling');
+  });
+  render();
+
+  if (S.phase==='ai_turn') {
+    const t = setTimeout(runAI, 800);
+    S.aiTimeouts.push(t);
+  }
+}
+
+function humanStopNext() {
+  if (S.nextDie >= 5) { doResolve(); return; }
+
+  const val = rnd();
+  S.players[S.current].dice[S.nextDie] = val;
+  const row = S.current===0 ? $('p1dice') : $('p2dice');
+  const els = row.querySelectorAll('.die');
+
+  els[S.nextDie].classList.remove('rolling');
+  els[S.nextDie].classList.add('stopped');
+  els[S.nextDie].innerHTML='';
+  els[S.nextDie].appendChild(mkSVG(val));
+
+  for (let i=S.nextDie+1; i<5; i++) {
+    els[i].classList.add('rolling');
+    els[i].innerHTML='';
+    els[i].appendChild(mkSVG(rnd()));
+  }
+
+  S.nextDie++;
+  render();
+
+  setTimeout(() => {
+    for (let i=S.nextDie; i<5; i++) {
+      els[i].classList.remove('rolling');
+      els[i].innerHTML='';
+      els[i].appendChild(mkSVG(rnd()));
+    }
+    render();
+    if (S.nextDie >= 5) doResolve();
+  }, 220);
+}
+
+// =====================================================================
+// AI
+// =====================================================================
+function runAI() {
+  if (S.phase!=='ai_turn' || S.current!==1) return;
+
+  const row = $('p2dice');
+  const els = row.querySelectorAll('.die');
+  els.forEach(el => { el.innerHTML=''; el.appendChild(mkSVG(rnd())); el.classList.add('ai-rolling'); });
+  render();
+
+  let step = 0;
+
+  function aiStop() {
+    // Guard: only proceed if we're still in AI turn at step < 5
+    if (S.phase!=='ai_turn' || S.current!==1) return;
+    if (step >= 5) { doResolve(); return; }
+
+    const val = rnd();
+    S.players[1].dice[step] = val;
+    els[step].classList.remove('ai-rolling');
+    els[step].classList.add('stopped');
+    els[step].innerHTML='';
+    els[step].appendChild(mkSVG(val));
+
+    for (let i=step+1; i<5; i++) {
+      els[i].classList.add('ai-rolling');
+      els[i].innerHTML='';
+      els[i].appendChild(mkSVG(rnd()));
+    }
+
+    step++;
+    S.nextDie = step;
+    render();
+
+    // Freeze remaining dice
+    const freezeT = setTimeout(() => {
+      for (let i=step; i<5; i++) {
+        els[i].classList.remove('ai-rolling');
+        els[i].innerHTML='';
+        els[i].appendChild(mkSVG(rnd()));
+      }
+      render();
+
+      // Schedule next stop
+      if (step < 5) {
+        const delays = [950, 1150, 1350, 1050];
+        const aiT = setTimeout(aiStop, delays[step-1] || 1000);
+        S.aiTimeouts.push(aiT);
+      } else {
+        doResolve();
+      }
+    }, 260);
+    S.aiTimeouts.push(freezeT);
+  }
+
+  // Start rolling, then first stop
+  const startT = setTimeout(() => {
+    if (S.phase!=='ai_turn' || S.current!==1) return;
+    els.forEach(el => { el.classList.remove('ai-rolling'); el.innerHTML=''; el.appendChild(mkSVG(rnd())); });
+    els[0].classList.remove('ai-rolling');
+    els[0].classList.add('stopped');
+    els[0].innerHTML='';
+    els[0].appendChild(mkSVG(rnd()));
+    S.players[1].dice[0] = rnd();
+    step = 1;
+    S.nextDie = 1;
+    render();
+
+    const delays = [950, 1150, 1350, 1050];
+    const aiT = setTimeout(aiStop, delays[0]);
+    S.aiTimeouts.push(aiT);
+  }, 600);
+  S.aiTimeouts.push(startT);
+}
+
+// =====================================================================
+// RESOLVE
+// =====================================================================
+function doResolve() {
+  if (S.phase==='gameover' || S.phase==='idle') return;
+  cancelAI();
+  S.phase = 'resolving';
+  render();
+
+  const p = S.current, opp = 1-p;
+  const res = analyze(S.players[p].dice);
+  const myRes = p===0 ? $('p1result') : $('p2result');
+  const oppRes = opp===0 ? $('p1result') : $('p2result');
+  oppRes.innerHTML = '';
+
+  if (res.win) {
+    S.players[opp].hp = 0;
+    myRes.innerHTML = '<span class="badge win">'+res.label+'！</span> <span style="color:#6f6">直接获胜！</span>';
+    endGame(p);
+  } else {
+    S.players[opp].hp = Math.max(0, S.players[opp].hp - res.dmg);
+    myRes.innerHTML = '<span class="badge hit">'+res.label+'</span> 对对手造成 <b style="color:#f66">'+res.dmg+'</b> 点伤害！';
+    if (S.players[opp].hp <= 0) {
+      endGame(p);
+    } else {
+      render();
+      const t = setTimeout(beginNextTurn, 2000);
+      S.aiTimeouts.push(t);
+    }
+  }
+  render();
+}
+
+function beginNextTurn() {
+  if (S.phase==='gameover') return;
+  cancelAI();
+  S.current = 1 - S.current;
+  S.nextDie = 0;
+  S.phase = 'idle';
+  S.players[S.current].dice = [null,null,null,null,null];
+  $('p1result').innerHTML='';
+  $('p2result').innerHTML='';
+  $('actionBtn').disabled = false;
+  $('hintText').textContent = '点击屏幕、空格键或按钮 停止一颗骰子';
+  render();
+  if (isAI()) {
+    $('hintText').textContent = '电脑准备中…';
+    const t = setTimeout(startRound, 1200);
+    S.aiTimeouts.push(t);
+  }
+}
+
+function endGame(winner) {
+  S.phase = 'gameover';
+  cancelAI();
+  render();
+  const wo=$('winOverlay'), wt=$('winTitle');
+  if (winner===0) { wt.textContent='玩家 1'; wt.className='win-title p1'; }
+  else if (gameMode==='pve') { wt.textContent='电脑'; wt.className='win-title ai'; }
+  else { wt.textContent='玩家 2'; wt.className='win-title p2'; }
+  wo.classList.add('show');
+}
+
+// =====================================================================
+// INPUT
+// =====================================================================
+document.addEventListener('keydown', e => {
+  if (e.code==='Space') { e.preventDefault(); handleInput(); }
+});
+
+// Touch support
+document.addEventListener('touchstart', e => {
+  // Ignore if touching the mode buttons or win overlay buttons
+  const tag = e.target.tagName;
+  if (tag === 'BUTTON') return;
+  if (e.target.closest('.win-overlay')) return;
+  e.preventDefault();
+  handleInput();
+}, { passive: false });
+
+render();
+</script>
+</body>
+</html>
